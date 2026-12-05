@@ -1,0 +1,20 @@
+/* Shared base for every page: palette, type, top navigation, footer */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6670,#9aa5af);--line:light-dark(#dde2e7,#2a3138);--panel:light-dark(#f5f7f9,#171c22);--yel:#ffd84a;--up:light-dark(#d0262f,#ff6b6b);--dn:light-dark(#11804a,#3ccf86);--upz:light-dark(#fdecec,#3a1c1f);--dnz:light-dark(#e6f4ec,#14302a);--sl:light-dark(#6b7783,#8f9aa5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","Manrope",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.num{font-family:"Manrope",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.topnav{background:#101418;color:#fff;padding:0 max(5vw,16px)}
+.topnav .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;min-height:56px}
+.topnav .brand{font:800 17px "Manrope","Noto Sans TC",sans-serif;color:#fff;text-decoration:none;margin-right:auto;padding:8px 0}
+.topnav nav{display:flex;flex-wrap:wrap;gap:2px}
+.topnav nav a{color:#cfd6dc;text-decoration:none;font-size:15px;padding:12px 10px;border-bottom:3px solid transparent}
+.topnav nav a:hover{color:#fff}
+.topnav nav a[aria-current=page]{color:#fff;border-bottom-color:var(--yel)}
+.topnav a:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+.foot{border-top:1px solid var(--line);color:var(--mute);font-size:13px;padding:20px max(5vw,16px) 32px}
+.foot p{max-width:1240px;margin:0 auto}

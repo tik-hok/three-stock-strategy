@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三檔選股策略</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+/* VOICE work: a money playbook, calm and exact
+   IDEA a trader's quarterly playbook: one quarter of three stocks drawn as a script, then the rules and the sums
+   PICTURE three price paths over 13 weeks with every action (buy, stop, swap, add, half-sell) marked where it happens
+   COLOUR white ground, ink #101418, yellow slab behind the worst-case figure, Taiwan convention red = up, green = down
+   TYPE Manrope for figures + Noto Sans TC for text
+   LAYOUT laptop: title row, chart 2/3 with figure column 1/3; phone: title, chart, figures, rules, simulator */
+h1{font:800 clamp(32px,4.4vw,48px)/1.08 "Manrope","Noto Sans TC",sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance;max-width:24ch}
+h2{font:700 clamp(24px,2.6vw,30px)/1.2 "Manrope","Noto Sans TC",sans-serif;margin:0 0 8px;text-wrap:balance}
+.lede{color:var(--mute);margin:0;max-width:66ch}
+.hero{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px;margin-top:22px;align-items:stretch}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-bottom:8px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:18px;height:4px;border-radius:2px;display:inline-block}
+.fig{position:relative;min-height:400px;border:1px solid var(--line);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:500 13px "Manrope","Noto Sans TC",sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.kfig{display:flex;flex-direction:column;gap:14px}
+.slab{background:var(--yel);color:#101418;border-radius:10px;padding:18px 20px}
+.slab .k,.kf .k{font-size:14px;font-weight:500}
+.slab .v{font:800 clamp(40px,5vw,60px)/1 "Manrope",sans-serif;letter-spacing:-.02em;margin:6px 0}
+.slab p,.kf p{margin:0;font-size:14px}
+.kf{border-top:1px solid var(--line);padding-top:12px}
+.kf .v{font:800 32px/1.1 "Manrope",sans-serif;margin:4px 0}
+.kf p{color:var(--mute)}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;margin-top:20px;counter-reset:r}
+.rule{border-top:2px solid var(--ink);padding:14px 0 18px}
+.rule h3{font:700 19px/1.3 "Noto Sans TC",sans-serif;margin:0 0 6px;display:flex;gap:10px;align-items:baseline}
+.rule h3::before{counter-increment:r;content:counter(r);font:800 15px "Manrope",sans-serif;background:var(--ink);color:var(--bg);border-radius:50%;width:26px;height:26px;display:inline-grid;place-items:center;flex:none}
+.rule p{margin:0;font-size:15.5px}
+.why{margin-top:8px;background:var(--panel);border-radius:10px;padding:16px 18px;max-width:900px}
+.why p{margin:0}
+.sim{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;margin-top:18px;align-items:start}
+.panel{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:18px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.in{display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+.in:focus-within{outline:2px solid var(--ink);outline-offset:1px}
+.in input{flex:1;border:0;background:none;color:var(--ink);font:500 16px "Manrope",sans-serif;padding:10px 0;min-height:44px;outline:0;width:100%}
+.in span{color:var(--mute);font-size:14px;white-space:nowrap;padding-left:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 15px "Noto Sans TC",sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--ink)}.btn:focus-visible{outline:2px solid var(--up);outline-offset:2px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500}
+td.r,th.r{text-align:right}
+td b{font-family:"Manrope",sans-serif}
+.sfigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:14px;margin-top:16px}
+.warn{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--upz);font-size:14px}
+.warn:empty{display:none}
+.caveat{border-left:4px solid var(--ink);padding:4px 0 4px 16px;max-width:900px}
+.caveat p{margin:0 0 8px}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.go a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:500}
+.go a.alt{background:none;color:var(--ink);border:1px solid var(--line)}
+@media(max-width:900px){.hero,.sim{grid-template-columns:minmax(0,1fr)}.rules{grid-template-columns:repeat(2,minmax(0,1fr))}.kfig{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr))}}
+@media(max-width:600px){.rules{grid-template-columns:minmax(0,1fr)}.fig{min-height:340px}table{font-size:13px}th,td{padding:8px 4px}}
+</style>
+</head>
+<body>
+<header class="topnav"><div class="wrap"><a class="brand" href="index.html">三檔選股策略</a><nav><a href="index.html" aria-current="page">核心策略</a><a href="calc.html">部位試算</a><a href="notes.html">觀念整理</a></nav></div></header>
+
+<section class="band">
+<div class="wrap">
+<h1>三檔裡只要抓住會漲的那一檔：試單、淘汰、集中加碼</h1>
+<p class="lede">前提：每季選出三檔，其中一檔一定會漲三成以上，另外兩檔不確定，但事先不知道是哪一檔。目標是讓<b>最差的一季也賺錢</b>，順利的一季賺更多。</p>
+
+<div class="hero">
+<div>
+<div class="legend"><span><i style="background:var(--up)"></i>A 領頭股（漲三成以上）</span><span><i style="background:var(--dn)"></i>B 下跌，停損</span><span><i style="background:var(--sl)"></i>C 盤整，時間停損</span></div>
+<div class="fig"><svg id="q" role="img" aria-label="一季 13 週的劇本：三檔各試單，B 停損，C 換出，A 加碼後分批停利"></svg></div>
+</div>
+<div class="kfig">
+<div class="slab"><div class="k">最差情況每季報酬</div><div class="v num" id="h1">—</div><p id="h1s">兩檔都停損、領頭股還被洗掉一次再買回，只漲到 30% 就全部出場</p></div>
+<div class="kf"><div class="k">停損最寬可放到</div><div class="v num" id="h2" style="color:var(--dn)">—</div><p>放到這麼寬，最差一季仍不虧。所以停損寧寬勿緊</p></div>
+<div class="kf"><div class="k">最差情況連續四季</div><div class="v num" id="h3" style="color:var(--up)">—</div><p>每季都照最差情況複利計算的年報酬</p></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" style="padding-top:0">
+<div class="wrap">
+<h2>六條規則</h2>
+<div class="rules">
+<div class="rule"><h3>三檔平均試單</h3><p>三檔各買資金的 <b class="num" data-t>20%</b>，共 <b class="num" data-t3>60%</b>，其餘留作現金，準備加碼。事先猜不出哪一檔會漲，就讓市場告訴你。</p></div>
+<div class="rule"><h3>停損放寬，看收盤價</h3><p>每檔停損 <b class="num" data-s>−10%</b>（約 2.5 倍 ATR），收盤跌破才出場。算過最差情況，停損再寬一些也不會賠，最怕的是被洗出場。</p></div>
+<div class="rule"><h3>淘汰沒表現的</h3><p>6 週內從沒漲過 +5%，而另一檔已經領先，就賣掉換出（時間停損）。資金和注意力只留給走得最好的那一檔。</p></div>
+<div class="rule"><h3>只加碼最強的一檔</h3><p>第一檔從成本漲到 <b class="num" data-g>+10%</b> 且收盤站穩，就把 <b class="num" data-a>30%</b> 資金加碼進去。不平均加碼，只加給已經證明自己的那一檔。</p></div>
+<div class="rule"><h3>被洗掉就買回</h3><p>被停損後，如果收盤重新站回成本價，就用原本的試單金額買回，每檔最多一次。一定會漲的那一檔絕對不能錯過。</p></div>
+<div class="rule"><h3>分批停利</h3><p>漲到 +30% 先賣一半，剩下用移動停損：最高收盤價減 3 倍 ATR，或跌破 20 日均線再出場。保證的是「三成以上」，不要只賺三成。</p></div>
+</div>
+<div class="why"><p><b>為什麼這樣排？</b>虧損都發生在小部位（試單），獲利都發生在大部位（試單加上加碼）。三檔平均抱到底，領頭股只佔三分之一；靠猜的只買一檔，三次會錯兩次。先試單再集中加碼，等於把錢放在已經證明自己的股票上。</p></div>
+</div>
+</section>
+
+<section class="band" style="background:var(--panel);border-block:1px solid var(--line)">
+<div class="wrap">
+<h2>用自己的數字試算每季結果</h2>
+<p class="lede">調整試單比例、停損、加碼條件，看三種劇本各會賺多少。最差劇本只要還是正的，這套規則就能每季穩定獲利。</p>
+<div class="sim">
+<form class="panel" id="f" autocomplete="off">
+<div class="field"><label for="cap">總資金</label><div class="in"><input id="cap" inputmode="decimal" value="1000000"><span>元</span></div></div>
+<div class="two">
+<div class="field"><label for="t">每檔試單</label><div class="in"><input id="t" inputmode="decimal" value="20"><span>%</span></div></div>
+<div class="field"><label for="a">加碼金額</label><div class="in"><input id="a" inputmode="decimal" value="30"><span>%</span></div></div>
+</div>
+<div class="two">
+<div class="field"><label for="s">停損</label><div class="in"><input id="s" inputmode="decimal" value="10"><span>%</span></div></div>
+<div class="field"><label for="g">加碼條件：漲</label><div class="in"><input id="g" inputmode="decimal" value="10"><span>%</span></div></div>
+</div>
+<div class="two">
+<div class="field"><label for="w">領頭股漲幅</label><div class="in"><input id="w" inputmode="decimal" value="30"><span>%</span></div></div>
+<div class="field"><label for="h">續抱再多漲</label><div class="in"><input id="h" inputmode="decimal" value="15"><span>%</span></div></div>
+</div>
+<button type="button" class="btn" id="reset">回到範例</button>
+</form>
+<div>
+<div class="tbl"><table>
+<thead><tr><th>劇本</th><th>發生什麼</th><th class="r">報酬</th><th class="r">金額</th></tr></thead>
+<tbody id="tb"></tbody>
+</table></div>
+<div class="warn" id="warn" role="status"></div>
+<div class="sfigs">
+<div class="kf"><div class="k">領頭股貢獻（不含續抱）</div><div class="v num" id="s1"></div></div>
+<div class="kf"><div class="k">兩檔停損的最大虧損</div><div class="v num" id="s2" style="color:var(--dn)"></div></div>
+<div class="kf"><div class="k">損益兩平的停損</div><div class="v num" id="s3"></div></div>
+</div>
+</div>
+</div>
+<p class="lede" style="margin-top:14px;font-size:14px">試算未計手續費、證交稅與跳空滑價；實際停損可能因跳空虧得比設定多。</p>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap">
+<h2>最重要的提醒</h2>
+<div class="caveat">
+<p>這套規則建立在「三檔裡一定有一檔漲三成以上」的前提上。實際市場沒有百分之百確定的事，所以請記錄每一季的實際結果，確認這個前提真的成立。</p>
+<p>如果某一季三檔都沒漲，規則本身會限制損失：沒有一檔漲到加碼條件就不會加碼，三檔全部停損，最多虧約總資金 <b class="num" id="cv">6%</b>。</p>
+</div>
+<div class="go"><a href="calc.html">算每筆該買幾股</a><a class="alt" href="notes.html">為什麼常被洗出場</a></div>
+</div>
+</section>
+
+<footer class="foot"><p>範例數字僅供示範，請換成自己的資料。此網站為一般試算與觀念整理，不構成投資建議。紅色代表上漲與獲利，綠色代表下跌與虧損（台股慣例）。</p></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ids=['cap','t','a','s','g','w','h'];
+const DEF={cap:'1000000',t:'20',a:'30',s:'10',g:'10',w:'30',h:'15'};
+const v=id=>{const x=parseFloat(String($(id).value).replace(/,/g,''));return isFinite(x)?x:NaN};
+const pct=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(1)+'%';
+const money=x=>(x>=0?'+':'−')+'NT$'+Math.round(Math.abs(x)).toLocaleString('zh-TW');
+let P={t:20,a:30,s:10,g:10,w:30};
+
+function calc(){
+const cap=v('cap'),t=v('t')/100,a=v('a')/100,s=v('s')/100,g=v('g')/100,w=v('w')/100,h=v('h')/100;
+if(![cap,t,a,s,g,w].every(x=>x>0)||!(h>=0))return {err:'請填入大於 0 的數字。'};
+if(w<=g)return {err:'領頭股漲幅要大於加碼條件，才會有加碼部位的獲利。'};
+const win=t*w+a*((1+w)/(1+g)-1);
+const winH=t*(w+h/2)+a*((1+w+h/2)/(1+g)-1);
+const sc=[
+{n:'最差',d:'B、C 都停損；A 先被洗掉一次再買回；A 漲到 '+(w*100).toFixed(0)+'% 全部出場',r:win-3*t*s},
+{n:'一般',d:'B 停損、C 時間停損約打平；A 一路沒被洗掉，'+(w*100).toFixed(0)+'% 賣一半，剩下多漲 '+(h*100).toFixed(0)+'% 出場',r:winH-t*s},
+{n:'順利',d:'B、C 都時間停損約打平；A 同樣分批停利',r:winH}];
+return {cap,t,a,s,g,w,win,sc,be:win/(3*t),over:3*t+a>1};
+}
+
+function render(){
+const r=calc(),tb=$('tb');
+if(r.err){tb.innerHTML='<tr><td colspan="4">'+r.err+'</td></tr>';$('warn').textContent='';['s1','s2','s3','h1','h2','h3'].forEach(i=>$(i).textContent='—');draw();return}
+P={t:r.t*100,a:r.a*100,s:r.s*100,g:r.g*100,w:r.w*100};
+tb.innerHTML=r.sc.map(o=>'<tr><td><b>'+o.n+'</b></td><td>'+o.d+'</td><td class="r"><b class="num" style="color:'+(o.r>=0?'var(--up)':'var(--dn)')+'">'+pct(o.r*100)+'</b></td><td class="r num">'+money(o.r*r.cap)+'</td></tr>').join('');
+const worst=r.sc[0].r;
+$('warn').textContent=(r.over?'三檔試單加上加碼超過 100% 資金，需要用停損回收的錢或降低比例。 ':'')+(worst<0?'最差劇本是虧損：放寬停損、縮小試單，或提高加碼金額，讓領頭股的獲利蓋過虧損。':'');
+$('s1').textContent=pct(r.win*100);
+$('s2').textContent=pct(-2*r.t*r.s*100);
+$('s3').textContent='−'+(r.be*100).toFixed(1)+'%';
+$('h1').textContent=pct(worst*100);
+$('h2').textContent='−'+(r.be*100).toFixed(0)+'%';
+$('h3').textContent=pct((Math.pow(1+worst,4)-1)*100);
+$('cv').textContent=(3*r.t*r.s*100).toFixed(1)+'%';
+document.querySelectorAll('[data-t]').forEach(e=>e.textContent=(r.t*100).toFixed(0)+'%');
+document.querySelectorAll('[data-t3]').forEach(e=>e.textContent=(r.t*300).toFixed(0)+'%');
+document.querySelectorAll('[data-s]').forEach(e=>e.textContent='−'+(r.s*100).toFixed(0)+'%');
+document.querySelectorAll('[data-g]').forEach(e=>e.textContent='+'+(r.g*100).toFixed(0)+'%');
+document.querySelectorAll('[data-a]').forEach(e=>e.textContent=(r.a*100).toFixed(0)+'%');
+draw();
+try{const o={};ids.forEach(i=>o[i]=$(i).value);localStorage.setItem('tss-v1',JSON.stringify(o))}catch(e){}
+}
+
+const svg=$('q');
+function draw(){
+const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+const nar=W<520,s=P.s,g=P.g,w=P.w;
+const A=[0,2,-3,4,g,g-2,g+4,g+9,w-5,w,w+4,w,w+6,w+3];
+const B=[0,-2,-s*.5,-s*.3,-s];
+const C=[0,1,-1,2,1,3,1];
+const lo=Math.min(-s-9,-12),hi=w+10,ml=nar?34:44,mr=nar?10:16,mt=16,mb=30;
+const x=i=>ml+i/13*(W-ml-mr),y=p=>mt+(hi-p)/(hi-lo)*(H-mt-mb);
+const path=a=>a.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p).toFixed(1)).join('');
+let o='';
+const step=hi-lo>60?20:10;
+for(let p=Math.ceil(lo/step)*step;p<=hi;p+=step){o+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y(p)+'" y2="'+y(p)+'" stroke="var(--line)"'+(p===0?' stroke-width="2"':'')+'/><text x="'+(ml-6)+'" y="'+(y(p)+4)+'" text-anchor="end" fill="var(--mute)">'+(p>0?'+':'')+p+'%</text>'}
+[0,4,8,13].forEach(i=>o+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="middle" fill="var(--mute)">'+(i?'第 '+i+' 週':'進場')+'</text>');
+o+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y(-s)+'" y2="'+y(-s)+'" stroke="var(--dn)" stroke-dasharray="4 4"/>';
+o+='<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y(w)+'" y2="'+y(w)+'" stroke="var(--up)" stroke-dasharray="4 4"/>';
+o+='<path d="'+path(C)+'" fill="none" stroke="var(--sl)" stroke-width="3" stroke-linejoin="round"/>';
+o+='<path d="'+path(B)+'" fill="none" stroke="var(--dn)" stroke-width="3" stroke-linejoin="round"/>';
+o+='<path d="'+path(A)+'" fill="none" stroke="var(--up)" stroke-width="3.5" stroke-linejoin="round"/>';
+const mk=(i,p,c,t,dx,dy,anc)=>{o+='<circle cx="'+x(i)+'" cy="'+y(p)+'" r="6" fill="var(--bg)" stroke="'+c+'" stroke-width="3"/>';if(t)o+='<text x="'+(x(i)+dx)+'" y="'+(y(p)+dy)+'" text-anchor="'+(anc||'start')+'" fill="'+c+'" font-weight="700">'+t+'</text>'};
+mk(0,0,'var(--ink)',nar?'各試單':'三檔各試單 '+P.t+'%',10,-18);
+mk(4,-s,'var(--dn)',nar?'停損':'B 停損 −'+s+'%',10,18);
+mk(6,1,'var(--sl)',nar?'換出':'C 沒表現，換出',8,20);
+mk(4,g,'var(--up)',nar?'加碼':'A 加碼 '+P.a+'%',-10,-12,'end');
+mk(9,w,'var(--up)',nar?'賣一半':'+'+w+'% 賣一半',-10,-12,'end');
+mk(13,w+3,'var(--up)',nar?'':'移動停損出場',-4,44,'end');
+svg.innerHTML=o}
+const ro=new ResizeObserver(draw);ro.observe(svg);
+
+ids.forEach(i=>$(i).addEventListener('input',render));
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('reset').addEventListener('click',()=>{ids.forEach(i=>$(i).value=DEF[i]);render()});
+let sv=null;try{sv=JSON.parse(localStorage.getItem('tss-v1')||'null')}catch(e){}
+if(sv)ids.forEach(i=>{if(sv[i]!=null)$(i).value=sv[i]});
+render();
+}
+</script>
+</body>
+</html>

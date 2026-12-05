@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>部位試算｜三檔選股策略</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* VOICE work: a money tool, calm and exact
+   IDEA a trader's order ticket: one price ladder with stop, entry and targets on it
+   PICTURE live price ladder: loss zone below entry, profit zone above, every line priced and valued
+   COLOUR white ground, ink #101418, yellow slab behind the share count, Taiwan convention red = up, green = down
+   TYPE Manrope for figures + Noto Sans TC for text
+   LAYOUT laptop: inputs column left, result + ladder right; phone: title, result, ladder, inputs, slim sticky bar */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#eef1f4);--mute:light-dark(#5b6670,#9aa5af);--line:light-dark(#dde2e7,#2a3138);--panel:light-dark(#f5f7f9,#171c22);--yel:#ffd84a;--up:light-dark(#d0262f,#ff6b6b);--dn:light-dark(#11804a,#3ccf86);--upz:light-dark(#fdecec,#3a1c1f);--dnz:light-dark(#e6f4ec,#14302a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans TC","Manrope",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:800 clamp(32px,4.4vw,46px)/1.05 "Manrope","Noto Sans TC",sans-serif;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h2{font:700 24px/1.2 "Manrope","Noto Sans TC",sans-serif;margin:0 0 6px}
+.lede{color:var(--mute);margin:0;max-width:62ch}
+.num{font-family:"Manrope",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grid{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;margin-top:24px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px}
+.field{margin-bottom:14px}
+.field label,.lab{display:block;font-size:14px;font-weight:500;margin-bottom:4px}
+.field small{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+.in{display:flex;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+.in:focus-within{outline:2px solid var(--ink);outline-offset:1px}
+.in input{flex:1;border:0;background:none;color:var(--ink);font:500 16px "Manrope",sans-serif;padding:10px 0;min-height:44px;outline:0;width:100%}
+.in span{color:var(--mute);font-size:14px;white-space:nowrap;padding-left:6px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.seg button{min-height:44px;border:0;background:var(--bg);color:var(--ink);font:500 15px "Noto Sans TC",sans-serif;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.seg button:focus-visible,.btn:focus-visible{outline:2px solid var(--up);outline-offset:2px}
+.chk{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0 14px;min-height:32px}
+.chk input{width:20px;height:20px;accent-color:#101418}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:500 15px "Noto Sans TC",sans-serif;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:24px;align-items:stretch}
+.big{background:var(--yel);color:#101418;border-radius:10px;padding:18px 20px}
+.big .k{font-size:14px;font-weight:500}
+.big .v{font:800 clamp(32px,3.6vw,56px)/1"Manrope",sans-serif;letter-spacing:-.02em;margin:6px 0 4px}
+.big .s{font-size:15px}
+.figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:14px;border-top:1px solid var(--line)}
+.figs div{padding:10px 0;border-bottom:1px solid var(--line)}
+.figs div:nth-child(odd){padding-right:12px}
+.figs .k{font-size:13px;color:var(--mute)}
+.figs .v{font:700 20px "Manrope",sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.warn{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--upz);color:var(--ink);font-size:14px}
+.warn:empty{display:none}
+.fig{position:relative;min-height:420px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:500 14px "Manrope","Noto Sans TC",sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.plan{margin-top:20px}
+.plan ol{margin:8px 0 0;padding-left:1.4em}
+.plan li{margin-bottom:6px}
+.ex{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;margin-top:18px;align-items:start}
+.strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;margin:14px 0}
+.strip div{aspect-ratio:1;border-radius:6px;display:grid;place-items:center;font:700 13px "Manrope",sans-serif;color:#fff}
+.bars .row{display:grid;grid-template-columns:5.5em minmax(0,1fr) 7.5em;gap:10px;align-items:center;margin:8px 0}
+.bars .tr{height:22px;background:var(--panel);border-radius:4px;overflow:hidden}
+.bars .tr i{display:block;height:100%}
+.bars .row b{text-align:right}
+.exbig{font:800 clamp(32px,4.6vw,48px)/1.05 "Manrope",sans-serif;letter-spacing:-.02em}
+.note{color:var(--mute);font-size:13px;margin-top:20px}
+.mbar{display:none}
+@media(max-width:900px){.grid,.ex{grid-template-columns:minmax(0,1fr)}.grid>.out{order:-1}}
+@media(max-width:600px){.res{grid-template-columns:minmax(0,1fr)}.fig{min-height:360px}
+.mbar{display:flex;position:sticky;top:0;z-index:5;justify-content:space-between;gap:10px;padding:10px 16px;background:var(--yel);color:#101418;font-size:14px;font-weight:500}}
+@media(prefers-reduced-motion:no-preference){.fig line,.fig rect{transition:y .25s,y1 .25s,y2 .25s,height .25s}}
+.topnav{position:relative;z-index:6}
+</style>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topnav"><div class="wrap"><a class="brand" href="index.html">三檔選股策略</a><nav><a href="index.html">核心策略</a><a href="calc.html" aria-current="page">部位試算</a><a href="notes.html">觀念整理</a></nav></div></header>
+<div class="mbar" aria-hidden="true"><span id="mb1"></span><span id="mb2"></span></div>
+
+<section class="band">
+<div class="wrap">
+<h1>停損與部位大小試算</h1>
+<p class="lede">先決定這筆最多願意虧多少，再由停損距離算出該買幾股。停損放寬，部位就自動縮小，總風險不變。</p>
+
+<div class="grid">
+<form class="panel" id="f" autocomplete="off">
+<div class="field"><label for="cap">總資金</label><div class="in"><input id="cap" inputmode="decimal" value="1000000"><span>元</span></div></div>
+<div class="two">
+<div class="field"><label for="risk">每筆風險</label><div class="in"><input id="risk" inputmode="decimal" value="1"><span>%</span></div></div>
+<div class="field"><label for="maxp">單筆上限</label><div class="in"><input id="maxp" inputmode="decimal" value="25"><span>%</span></div></div>
+</div>
+<div class="two">
+<div class="field"><label for="entry">進場價</label><div class="in"><input id="entry" inputmode="decimal" value="100"><span>元</span></div></div>
+<div class="field"><label for="atr">ATR(14)</label><div class="in"><input id="atr" inputmode="decimal" value="3"><span>元</span></div></div>
+</div>
+<span class="lab">停損方式</span>
+<div class="seg" role="group" aria-label="停損方式"><button type="button" id="mA" aria-pressed="true">ATR 倍數</button><button type="button" id="mS" aria-pressed="false">支撐價位</button></div>
+<div class="field" id="fA"><label for="k">ATR 倍數</label><div class="in"><input id="k" inputmode="decimal" value="2"><span>倍</span></div><small>建議 2 到 3 倍，太緊容易被正常震盪洗出場</small></div>
+<div class="two" id="fS" hidden>
+<div class="field"><label for="sup">支撐價</label><div class="in"><input id="sup" inputmode="decimal" value="95"><span>元</span></div></div>
+<div class="field"><label for="buf">再留緩衝</label><div class="in"><input id="buf" inputmode="decimal" value="1.5"><span>%</span></div></div>
+</div>
+<div class="field"><label for="tr">先賣一半的位置</label><div class="in"><input id="tr" inputmode="decimal" value="2"><span>倍風險</span></div></div>
+<label class="chk"><input type="checkbox" id="lot"> 只買整張（1 張 = 1,000 股）</label>
+<label class="chk"><input type="checkbox" id="fee" checked> 計入手續費 0.1425% 與證交稅 0.3%</label>
+<div class="btns"><button type="button" class="btn" id="copy">複製這筆計畫</button><button type="button" class="btn" id="reset">回到範例</button></div>
+</form>
+
+<div class="out">
+<div class="res">
+<div>
+<div class="big"><div class="k">建議買進</div><div class="v num" id="sh">—</div><div class="s" id="shs"></div></div>
+<div class="figs">
+<div><div class="k">停損價</div><div class="v" id="o-stop" style="color:var(--dn)"></div></div>
+<div><div class="k">停損距離</div><div class="v" id="o-dist"></div></div>
+<div><div class="k">投入金額</div><div class="v" id="o-pos"></div></div>
+<div><div class="k">佔總資金</div><div class="v" id="o-pct"></div></div>
+<div><div class="k">停損時最大虧損</div><div class="v" id="o-loss" style="color:var(--dn)"></div></div>
+<div><div class="k">先賣一半價格</div><div class="v" id="o-t1" style="color:var(--up)"></div></div>
+</div>
+<div class="warn" id="warn" role="status"></div>
+</div>
+<div class="fig"><svg id="lad" role="img" aria-label="價格梯：停損、進場與停利位置"></svg></div>
+</div>
+<div class="plan"><h2>執行步驟</h2><ol id="steps"></ol></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" style="background:var(--panel);border-top:1px solid var(--line)">
+<div class="wrap">
+<h2>這套方法長期會賺嗎？</h2>
+<p class="lede">用你實際的交易紀錄填入勝率和平均賺賠，算出每筆的期望值。1R 就是上面那筆的最大虧損金額。</p>
+<div class="ex">
+<form class="panel" id="g" autocomplete="off" style="background:var(--bg)">
+<div class="field"><label for="p">勝率</label><div class="in"><input id="p" inputmode="decimal" value="40"><span>%</span></div></div>
+<div class="two">
+<div class="field"><label for="w">平均獲利</label><div class="in"><input id="w" inputmode="decimal" value="2.5"><span>R</span></div></div>
+<div class="field"><label for="l">平均虧損</label><div class="in"><input id="l" inputmode="decimal" value="1"><span>R</span></div></div>
+</div>
+<div class="field"><label for="n">每季交易筆數</label><div class="in"><input id="n" inputmode="decimal" value="9"><span>筆</span></div><small>例如每季 3 支，各試單、加碼或停損，約 6 到 9 筆</small></div>
+</form>
+<div>
+<div class="k" style="font-size:14px;color:var(--mute)">每筆期望值</div>
+<div class="exbig num" id="eR"></div>
+<div id="eS" style="margin-top:4px"></div>
+<div class="strip" id="strip" aria-label="每 10 筆交易的勝負"></div>
+<div class="bars" id="bars"></div>
+<p id="eB" style="margin:10px 0 0"></p>
+</div>
+</div>
+<p class="note">範例數字僅供示範，請換成自己的資料。此頁為一般試算工具，不構成投資建議。紅色代表上漲與獲利，綠色代表下跌與虧損（台股慣例）。</p>
+</div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const ids=['cap','risk','maxp','entry','atr','k','sup','buf','tr','p','w','l','n'];
+const DEF={cap:'1000000',risk:'1',maxp:'25',entry:'100',atr:'3',k:'2',sup:'95',buf:'1.5',tr:'2',p:'40',w:'2.5',l:'1',n:'9',mode:'A',lot:false,fee:true};
+const FEE=0.001425,TAX=0.003;
+let mode='A',last={};
+const v=id=>{const x=parseFloat(String($(id).value).replace(/,/g,''));return isFinite(x)?x:NaN};
+const money=x=>'NT$'+Math.round(x).toLocaleString('zh-TW');
+const px=x=>(Math.round(x*100)/100).toLocaleString('zh-TW',{maximumFractionDigits:2});
+const sh=x=>x.toLocaleString('zh-TW');
+const lots=x=>{const a=Math.floor(x/1000),b=x%1000;return a&&b?a+' 張 '+b+' 股':a?a+' 張':b+' 股'};
+
+function save(){try{const o={mode,lot:$('lot').checked,fee:$('fee').checked};ids.forEach(i=>o[i]=$(i).value);localStorage.setItem('pcalc',JSON.stringify(o))}catch(e){}}
+function load(o){ids.forEach(i=>{if(o[i]!=null)$(i).value=o[i]});$('lot').checked=!!o.lot;$('fee').checked=o.fee!==false;setMode(o.mode||'A')}
+function setMode(m){mode=m;$('mA').setAttribute('aria-pressed',m==='A');$('mS').setAttribute('aria-pressed',m==='S');$('fA').hidden=m!=='A';$('fS').hidden=m!=='S'}
+
+function calc(){
+const cap=v('cap'),rp=v('risk'),mp=v('maxp'),en=v('entry'),atr=v('atr'),tr=v('tr'),fee=$('fee').checked,lot=$('lot').checked;
+const bad=[cap,rp,mp,en,tr].some(x=>!(x>0));
+let stop=mode==='A'?en-v('k')*atr:v('sup')*(1-v('buf')/100);
+const R=en-stop;
+if(bad||!(R>0)||!(stop>0)){return {err:bad?'請填入大於 0 的數字。':'停損價必須低於進場價。'}}
+const riskAmt=cap*rp/100;
+const per=R+(fee?en*FEE+stop*(FEE+TAX):0);
+let n=Math.floor(riskAmt/per),capped=false;
+const maxN=Math.floor(cap*mp/100/(en*(fee?1+FEE:1)));
+if(n>maxN){n=maxN;capped=true}
+if(lot)n=Math.floor(n/1000)*1000;
+const pos=n*en*(fee?1+FEE:1);
+const loss=n*per;
+const t1=en+tr*R,t2=en+(tr+1)*R;
+const gain1=n/2*(t1-en)-(fee?n/2*(en*FEE+t1*(FEE+TAX)):0);
+return {cap,rp,en,atr,stop,R,riskAmt,n,capped,lot,pos,loss,t1,t2,tr,gain1,kAtr:atr>0?R/atr:NaN,fee}
+}
+
+function render(){
+const r=calc();last=r;
+const W=$('warn');
+if(r.err){$('sh').textContent='—';$('shs').textContent='';W.textContent=r.err;['o-stop','o-dist','o-pos','o-pct','o-loss','o-t1'].forEach(i=>$(i).textContent='—');$('steps').innerHTML='';$('lad').innerHTML='';$('mb1').textContent='';$('mb2').textContent='';exp();return}
+$('sh').textContent=sh(r.n)+' 股';
+$('shs').textContent=r.n>=1000?'= '+lots(r.n):r.n>0?'零股交易':'';
+$('o-stop').textContent=px(r.stop);
+$('o-dist').textContent=px(r.R)+'（'+(r.R/r.en*100).toFixed(1)+'%）';
+$('o-pos').textContent=money(r.pos);
+$('o-pct').textContent=(r.pos/r.cap*100).toFixed(1)+'%';
+$('o-loss').textContent=money(r.loss);
+$('o-t1').textContent=px(r.t1);
+const w=[];
+if(r.n===0)w.push(r.lot?'風險預算不夠買一整張，取消「只買整張」改用零股，或放寬每筆風險。':'風險預算太小，買不到 1 股。');
+if(r.capped)w.push('依風險可買更多，但已被單筆上限 '+v('maxp')+'% 限制，實際風險低於預算。');
+if(r.kAtr<1.5)w.push('停損距離只有 '+r.kAtr.toFixed(1)+' 倍 ATR，很容易被正常震盪洗出場，建議放寬停損並縮小部位。');
+W.textContent=w.join(' ');
+$('mb1').textContent='買 '+sh(r.n)+' 股';$('mb2').textContent='停損 '+px(r.stop)+' · 最多虧 '+money(r.loss);
+const half=Math.floor(r.n/2/(r.lot?1000:1))*(r.lot?1000:1)||Math.floor(r.n/2);
+$('steps').innerHTML=[
+'在 <b class="num">'+px(r.en)+'</b> 買進 <b class="num">'+sh(r.n)+'</b> 股，同時設好停損 <b class="num">'+px(r.stop)+'</b>，以收盤價判斷是否跌破。',
+'跌破停損就出場，這筆最多虧 <b class="num">'+money(r.loss)+'</b>，約總資金 '+(r.loss/r.cap*100).toFixed(2)+'%。',
+'漲到 <b class="num">'+px(r.t1)+'</b>（'+r.tr+' 倍風險）先賣 <b class="num">'+sh(half)+'</b> 股，約入袋 <b class="num">'+money(r.gain1)+'</b>，剩下的停損上移到成本 <b class="num">'+px(r.en)+'</b>。',
+'剩下部位用移動停損：最高收盤價減 <b class="num">'+px(3*r.atr)+'</b>（3 倍 ATR），只往上調不往下調。',
+'被洗出場後若收盤重新站回 <b class="num">'+px(r.en)+'</b> 以上，依同樣規則重新試算再進場。'
+].map(s=>'<li>'+s+'</li>').join('');
+draw();exp();save()
+}
+
+const s=$('lad');
+function draw(){
+const r=last;if(!r||r.err){s.innerHTML='';return}
+const Wd=s.clientWidth,H=s.clientHeight;if(!Wd)return;
+const narrow=Wd<420;
+const lo=r.stop-.7*r.R,hi=r.t2+.6*r.R,top=22,bot=22;
+const y=p=>top+(hi-p)/(hi-lo)*(H-top-bot);
+const L=narrow?12:20,Rt=Wd-(narrow?12:20),bx=L+(narrow?70:96),bw=Math.max(24,Math.min(54,Wd*.1));
+const lines=[
+{p:r.t2,c:'var(--up)',n:(r.tr+1)+'R',d:'移動停損續抱',a:'+'+money(r.n/2*(r.t2-r.en)),dash:'4 4'},
+{p:r.t1,c:'var(--up)',n:r.tr+'R',d:'先賣一半',a:'+'+money(r.gain1)},
+{p:r.en,c:'var(--ink)',n:'進場',d:'剩餘停損移到這裡',a:''},
+{p:r.stop,c:'var(--dn)',n:'停損',d:'收盤跌破出場',a:'−'+money(r.loss)}];
+let h='';
+h+='<rect x="'+bx+'" y="'+y(r.t2)+'" width="'+bw+'" height="'+(y(r.en)-y(r.t2))+'" fill="var(--upz)"/>';
+h+='<rect x="'+bx+'" y="'+y(r.en)+'" width="'+bw+'" height="'+(y(r.stop)-y(r.en))+'" fill="var(--dnz)"/>';
+h+='<line x1="'+(bx+bw/2)+'" x2="'+(bx+bw/2)+'" y1="'+y(hi)+'" y2="'+y(lo)+'" stroke="var(--line)" stroke-width="2"/>';
+for(let i=1;i<=r.tr+1;i++){if(i===r.tr||i===r.tr+1)continue;const p=r.en+i*r.R;h+='<line x1="'+bx+'" x2="'+(bx+bw)+'" y1="'+y(p)+'" y2="'+y(p)+'" stroke="var(--up)" stroke-opacity=".35"/><text x="'+(bx-8)+'" y="'+(y(p)+5)+'" text-anchor="end" fill="var(--mute)">'+i+'R</text>'}
+lines.forEach(o=>{const yy=y(o.p);
+h+='<line x1="'+bx+'" x2="'+Rt+'" y1="'+yy+'" y2="'+yy+'" stroke="'+o.c+'" stroke-width="2"'+(o.dash?' stroke-dasharray="'+o.dash+'"':'')+'/>';
+h+='<text x="'+(bx-8)+'" y="'+(yy+5)+'" text-anchor="end" fill="'+o.c+'" font-weight="700">'+px(o.p)+'</text>';
+h+='<text x="'+(bx+bw+10)+'" y="'+(yy-7)+'" fill="'+o.c+'" font-weight="700">'+o.n+(narrow?'':' · '+o.d)+'</text>';
+if(o.a)h+='<text x="'+Rt+'" y="'+(yy-7)+'" text-anchor="end" fill="'+o.c+'">'+o.a+'</text>'});
+h+='<text x="'+L+'" y="'+(y(r.en)+(y(r.stop)-y(r.en))/2+5)+'" fill="var(--dn)">風險 1R</text>';
+s.innerHTML=h}
+const ro=new ResizeObserver(draw);ro.observe(s);
+
+function exp(){
+const p=v('p')/100,w=v('w'),l=v('l'),n=v('n');
+if(![p,w,l,n].every(x=>x>=0)||p>1||!(w+l>0)){$('eR').textContent='—';$('eS').textContent='請輸入有效數字（勝率 0 到 100）。';$('strip').innerHTML='';$('bars').innerHTML='';$('eB').textContent='';return}
+const E=p*w-(1-p)*l,unit=last&&!last.err?last.loss:0;
+$('eR').textContent=(E>=0?'+':'')+E.toFixed(2)+' R';$('eR').style.color=E>=0?'var(--up)':'var(--dn)';
+$('eS').innerHTML=unit?'以 1R = <b class="num">'+money(unit)+'</b> 計算，每筆約 <b class="num">'+(E>=0?'+':'−')+money(Math.abs(E*unit))+'</b>，每季 '+n+' 筆約 <b class="num">'+(E>=0?'+':'−')+money(Math.abs(E*unit*n))+'</b>':'';
+const k=Math.round(p*10);
+$('strip').innerHTML=Array.from({length:10},(_,i)=>i<k?'<div style="background:var(--up)">+'+w+'R</div>':'<div style="background:var(--dn)">−'+l+'R</div>').join('');
+const gw=p*10*w,gl=(1-p)*10*l,mx=Math.max(gw,gl,.001);
+$('bars').innerHTML='<div class="row"><span>10 筆總賺</span><div class="tr"><i style="width:'+(gw/mx*100)+'%;background:var(--up)"></i></div><b class="num">+'+gw.toFixed(1)+' R</b></div><div class="row"><span>10 筆總賠</span><div class="tr"><i style="width:'+(gl/mx*100)+'%;background:var(--dn)"></i></div><b class="num">−'+gl.toFixed(1)+' R</b></div>';
+const be=l/(w+l)*100;
+$('eB').innerHTML='平均賺賠比 '+(w/l||0).toFixed(2)+' 時，勝率至少要 <b class="num">'+be.toFixed(1)+'%</b> 才打平。'+(E<0?' 目前是負期望值：先把賺賠比拉大（抱住贏家、試單虧小），再談提高勝率。':'');
+save()}
+
+ids.forEach(i=>$(i).addEventListener('input',render));
+['lot','fee'].forEach(i=>$(i).addEventListener('change',render));
+$('mA').addEventListener('click',()=>{setMode('A');render()});
+$('mS').addEventListener('click',()=>{setMode('S');render()});
+$('reset').addEventListener('click',()=>{load(DEF);render()});
+$('f').addEventListener('submit',e=>e.preventDefault());$('g').addEventListener('submit',e=>e.preventDefault());
+$('copy').addEventListener('click',async()=>{const r=last;if(!r||r.err)return;const t='進場 '+px(r.en)+'，買 '+sh(r.n)+' 股，停損 '+px(r.stop)+'（最多虧 '+money(r.loss)+'），'+px(r.t1)+' 先賣一半，剩餘用最高收盤價減 '+px(3*r.atr)+' 移動停損。';const b=$('copy');try{await navigator.clipboard.writeText(t);b.textContent='已複製'}catch(e){b.textContent='無法複製'}setTimeout(()=>b.textContent='複製這筆計畫',1600)});
+let saved=null;try{saved=JSON.parse(localStorage.getItem('pcalc')||'null')}catch(e){}
+load(saved||DEF);render();
+}
+</script>
+</body>
+</html>

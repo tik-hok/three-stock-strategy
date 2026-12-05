@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>觀念整理｜三檔選股策略</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+/* VOICE work: a calm reference sheet
+   IDEA a trading-desk briefing: the problem in numbers first, then the fixes, each with its sum
+   PICTURE two stacked bars comparing equal-weight vs trial-then-add over the same quarter
+   COLOUR shared palette: white, ink, yellow on the key figure, red up and green down
+   TYPE Manrope for figures + Noto Sans TC for text
+   LAYOUT laptop: title with comparison bars beside the conclusion, then two-column sections; phone: one column */
+h1{font:800 clamp(32px,4.4vw,46px)/1.08 "Manrope","Noto Sans TC",sans-serif;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance;max-width:22ch}
+h2{font:700 clamp(22px,2.4vw,28px)/1.25 "Manrope","Noto Sans TC",sans-serif;margin:0 0 10px;text-wrap:balance}
+h3{font:700 18px/1.35 "Noto Sans TC",sans-serif;margin:16px 0 4px}
+p{margin:0 0 10px;max-width:68ch}
+.lede{color:var(--mute)}
+.toc{display:flex;gap:6px 16px;overflow-x:auto;padding:12px 0 0;font-size:15px}
+.toc a{flex:none;color:var(--ink);padding:8px 0;text-underline-offset:4px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;margin-top:22px;align-items:center}
+.bars{border:1px solid var(--line);border-radius:10px;padding:18px}
+.bars h3{margin:0 0 10px;font-size:15px;color:var(--mute);font-weight:500}
+.row{display:grid;grid-template-columns:7.5em minmax(0,1fr) 5em;gap:10px;align-items:center;margin:10px 0;font-size:14px}
+.tr{height:26px;background:var(--panel);border-radius:4px;position:relative;overflow:hidden}
+.tr i{position:absolute;top:0;bottom:0}
+.zero{position:absolute;left:40%;top:0;bottom:0;border-left:2px solid var(--ink)}
+.row b{text-align:right;font-family:"Manrope",sans-serif;white-space:nowrap}
+.key{background:var(--yel);color:#101418;border-radius:10px;padding:16px 18px}
+.key p{margin:0}
+.sec{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 40px}
+.sec>div{border-top:2px solid var(--ink);padding-top:6px}
+.sec h3{margin-top:8px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;max-width:820px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:14px}
+.formula{font:700 clamp(18px,2.2vw,22px)/1.4 "Manrope","Noto Sans TC",sans-serif;background:var(--panel);border-radius:10px;padding:16px 18px;margin:10px 0 14px;max-width:820px}
+.ex{color:var(--mute);font-size:15px}
+@media(max-width:820px){.cmp,.sec{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 4px}.row{grid-template-columns:6em minmax(0,1fr) 4.2em}}
+</style>
+</head>
+<body>
+<header class="topnav"><div class="wrap"><a class="brand" href="index.html">三檔選股策略</a><nav><a href="index.html">核心策略</a><a href="calc.html">部位試算</a><a href="notes.html" aria-current="page">觀念整理</a></nav></div></header>
+
+<section class="band">
+<div class="wrap">
+<h1>選股沒選錯，虧損多半出在部位和停損</h1>
+<p class="lede">整理先前討論的觀念：為什麼三檔平均買、停損設很緊會一直虧，以及怎麼避免買到會漲的股票卻被洗出場。</p>
+<nav class="toc" aria-label="本頁段落"><a href="#why">為什麼會虧</a><a href="#shake">避免被洗出場</a><a href="#pullback">正常回檔還是轉弱</a><a href="#ev">期望值</a></nav>
+
+<div class="cmp" id="why">
+<div class="bars" role="img" aria-label="同一季兩種做法的結果比較">
+<h3>同一季：A 漲 30%，B、C 停損（以資金 100 計）</h3>
+<div class="row"><span>平均買，停損 −7%，A 漲 15% 就賣</span><div class="tr"><span class="zero"></span><i style="left:40%;width:1.6%;background:var(--up)"></i></div><b style="color:var(--up)">+0.4</b></div>
+<div class="row"><span>平均買，A 被洗出場</span><div class="tr"><span class="zero"></span><i style="left:12%;width:28%;background:var(--dn)"></i></div><b style="color:var(--dn)">−7.0</b></div>
+<div class="row"><span>試單 20%、加碼 30%</span><div class="tr"><span class="zero"></span><i style="left:40%;width:30%;background:var(--up)"></i></div><b style="color:var(--up)">+7.5</b></div>
+<p class="ex" style="margin:8px 0 0;font-size:13px">停損 −10%、A 漲到 +10% 時加碼；中間那列是三檔都被停損出場。</p>
+</div>
+<div>
+<h2>平均分配加上停損太緊，幾乎註定虧損</h2>
+<p>三檔各放三分之一，兩檔停損 −7% 就虧掉約 4.7%，會漲的那一檔要漲超過 14% 才打平。如果漲 15% 就賣，等於白忙一季；如果中途被洗出場，整季就是虧損。</p>
+<div class="key"><p><b>解法：</b>虧損發生在小部位，獲利發生在大部位。先小量試單，再把錢加到已經證明自己的那一檔。</p></div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="shake" style="padding-top:0">
+<div class="wrap">
+<h2>避免買到會漲的股票卻被洗出場</h2>
+<div class="sec">
+<div><h3>不追高，買在回檔</h3><p>連漲一大段才買，正常回檔就會打到停損。等量縮回測 20 日均線或前波突破點、守住了再買，進場點離支撐越近，停損距離越小。</p></div>
+<div><h3>停損放在走勢壞掉的位置</h3><p>停損距離至少 2 倍 ATR，避開前低和整數關卡再多留緩衝。用收盤價判斷，盤中跌破但收盤站回不算。</p></div>
+<div><h3>停損放寬，部位縮小</h3><p>部位 = 單筆可承受虧損 ÷ 停損距離。總風險不變，但股價有更多空間震盪。<a href="calc.html">部位試算</a>會幫你算好。</p></div>
+<div><h3>有獲利先收一半</h3><p>漲到約 2 倍初始風險先賣一半，剩下的停損移到成本價。不要剛漲 3 到 5% 就把停損移到成本，那等於幫市場洗你出場。</p></div>
+<div><h3>剩下的用移動停損</h3><p>最高收盤價減 3 倍 ATR，或跌破 20 日均線才出場，而且只往上調、不往下調。讓贏家跑完整段漲勢。</p></div>
+<div><h3>被洗掉後，敢買回來</h3><p>出場後如果收盤重新站回關鍵價位，就照原計畫買回。多付一點價差，比錯過整段漲勢划算。</p></div>
+</div>
+</div>
+</section>
+
+<section class="band" id="pullback" style="background:var(--panel);border-block:1px solid var(--line)">
+<div class="wrap">
+<h2>正常回檔還是趨勢轉弱</h2>
+<div class="tbl"><table>
+<thead><tr><th style="color:var(--up)">正常回檔：續抱</th><th style="color:var(--dn)">趨勢轉弱：出場</th></tr></thead>
+<tbody>
+<tr><td>量縮下跌</td><td>爆量長黑</td></tr>
+<tr><td>守住均線或前低</td><td>收盤跌破關鍵支撐</td></tr>
+<tr><td>低點越墊越高</td><td>出現更低的低點</td></tr>
+<tr><td>大盤平穩</td><td>大盤同步轉弱</td></tr>
+</tbody></table></div>
+</div>
+</section>
+
+<section class="band" id="ev">
+<div class="wrap">
+<h2>用期望值檢查方法本身</h2>
+<p>每一筆交易都記錄下來，每季算一次：</p>
+<div class="formula">期望值 = 勝率 × 平均獲利 − 敗率 × 平均虧損</div>
+<p>以 R 為單位（1R = 一筆的最大虧損）。勝率 40%、平均賺 2.5R、平均賠 1R：0.4 × 2.5 − 0.6 × 1 = <b class="num" style="color:var(--up)">+0.4R</b>，每筆平均賺最大虧損金額的四成。</p>
+<p>另外記下每次停損後 10 天的股價。如果多數都漲回去，代表停損還是太緊，應該再放寬、部位再縮小。如果實際勝率根本達不到預期，要調整的是選股方法，不是停損規則。</p>
+<p class="ex">部位試算頁的下半部可以直接輸入勝率和賺賠比試算。</p>
+</div>
+</section>
+
+<footer class="foot"><p>此網站為一般觀念整理，不構成投資建議。紅色代表上漲與獲利，綠色代表下跌與虧損（台股慣例）。</p></footer>
+</body>
+</html>
